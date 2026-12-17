@@ -699,6 +699,12 @@ func detectErrorMessageFromJSONBytes(jsonBytes []byte) string {
 	return message
 }
 
+// defaultChannelTestMaxTokens leaves reasoning models enough room to finish
+// thinking and still produce an answer. A 16-token cap made some upstreams
+// reject the channel test with 400 output_token_limit_exceeded even though
+// real requests to the same channel succeed.
+const defaultChannelTestMaxTokens = 2048
+
 func buildTestRequest(model string, endpointType string, channel *model.Channel, isStream bool) dto.Request {
 	testResponsesInput := json.RawMessage(`[{"role":"user","content":"hi"}]`)
 
@@ -774,7 +780,7 @@ func buildTestRequest(model string, endpointType string, channel *model.Channel,
 						Content: "hi",
 					},
 				},
-				MaxTokens: lo.ToPtr(uint(16)),
+				MaxTokens: lo.ToPtr(uint(defaultChannelTestMaxTokens)),
 			}
 			if isStream {
 				req.StreamOptions = &dto.StreamOptions{IncludeUsage: true}
@@ -837,7 +843,7 @@ func buildTestRequest(model string, endpointType string, channel *model.Channel,
 	} else if strings.Contains(model, "gemini") {
 		testRequest.MaxTokens = lo.ToPtr(uint(3000))
 	} else {
-		testRequest.MaxTokens = lo.ToPtr(uint(16))
+		testRequest.MaxTokens = lo.ToPtr(uint(defaultChannelTestMaxTokens))
 	}
 
 	return testRequest
